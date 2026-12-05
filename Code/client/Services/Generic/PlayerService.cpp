@@ -233,6 +233,15 @@ void PlayerService::RunRespawnUpdates() noexcept
     PlayerCharacter* pPlayer = PlayerCharacter::Get();
     if (!pPlayer->actorState.IsBleedingOut())
     {
+        // The bleedout ended before the respawn (a heal, a revive talent such as Enderal's Well of Life, a script): the
+        // game was faded out for the respawn, and only the respawn faded it back in, so the screen and HUD stayed black
+        // for good (and through loading a save).
+        if (s_startTimer)
+        {
+            spdlog::info("Player got up from bleedout before the respawn: fading the game back in");
+            FadeOutGame(false, true, 0.5f, true, 2.f);
+        }
+
         m_cachedMainSpellId = pPlayer->magicItems[0] ? pPlayer->magicItems[0]->formID : 0;
         m_cachedSecondarySpellId = pPlayer->magicItems[1] ? pPlayer->magicItems[1]->formID : 0;
         m_cachedPowerId = pPlayer->equippedShout ? pPlayer->equippedShout->formID : 0;
@@ -243,6 +252,7 @@ void PlayerService::RunRespawnUpdates() noexcept
 
     if (!s_startTimer)
     {
+        spdlog::info("Player is down (bleedout): respawning in 5 seconds");
         s_startTimer = true;
         m_respawnDeadline = std::chrono::steady_clock::now() + 5s;
         FadeOutGame(true, true, 3.0f, true, 2.0f);
@@ -258,6 +268,7 @@ void PlayerService::RunRespawnUpdates() noexcept
     const auto cNow = std::chrono::steady_clock::now();
     if (cNow >= m_respawnDeadline)
     {
+        spdlog::info("Respawning the player");
         pPlayer->RespawnPlayer();
 
         m_transport.Send(PlayerRespawnRequest());

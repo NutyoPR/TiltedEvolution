@@ -86,10 +86,13 @@ void MagicService::OnSpellCastEvent(const SpellCastEvent& acEvent) const noexcep
         return;
     }
 
-    // only sync concentration spells through spell cast sync, the rest through projectile sync for accuracy
+    // only sync concentration spells through spell cast sync, the rest through projectile sync for accuracy.
+    // Concentration heals are cast here too, so the other players see the healer's hands and beam (projectile sync skips
+    // concentration spells). Only the look: the heal itself still comes from the healer's client (OnAddTargetEvent), and
+    // MagicTarget drops heal effects from a remote caster's copy on every target, so nobody is healed twice.
     if (SpellItem* pSpell = Cast<SpellItem>(pMagicForm))
     {
-        if ((pSpell->eCastingType != MagicSystem::CastingType::CONCENTRATION || pSpell->IsHealingSpell()) && !pSpell->IsWardSpell() && !pSpell->IsInvisibilitySpell())
+        if (pSpell->eCastingType != MagicSystem::CastingType::CONCENTRATION && !pSpell->IsWardSpell() && !pSpell->IsInvisibilitySpell())
         {
             spdlog::debug("Canceled magic spell");
             return;
